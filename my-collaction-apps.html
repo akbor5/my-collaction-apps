@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+
+<html lang="bn">
+<meta content="default-src * 'unsafe-inline' 'unsafe-eval' data: blob:;" http-equiv="Content-Security-Policy"/>
+<head>
+<style>
+/* Three-line entry forms */
+.form-grid{
+  display:grid;
+  grid-template-columns:repeat(2,1fr);
+  gap:6px;
+  align-items:end;
+}
+.form-grid label{font-size:11px}
+input,select{padding:6px;font-size:12px}
+button[type=submit]{padding:6px 12px;font-size:12px;grid-column:span 2;justify-self:start}
+
+<style>
+.suggest{position:relative}
+.suggest-list{position:absolute;z-index:100;background:#fff;border:1px solid #ccc;width:100%;max-height:120px;overflow-y:auto;border-radius:4px;}
+.suggest-item{padding:4px;cursor:pointer;font-size:12px}
+.suggest-item:hover{background:#007bff;color:#fff}
+
+<style>
+.table-actions{display:flex;justify-content:space-between;align-items:center;padding:4px}
+.table-actions input{padding:4px;font-size:12px;width:150px;border:1px solid #ccc;border-radius:4px}
+.table-actions button{padding:4px 8px;font-size:12px;border:0;border-radius:4px;cursor:pointer;background:#007bff;color:#fff}
+@media print{
+  body *{visibility:hidden}
+  .print-area, .print-area *{visibility:visible}
+  .print-area{position:absolute;top:0;left:0;width:100%}
+}
+</style>
+<style>
+/* Header fixed + styling override */
+header{
+  background: linear-gradient(90deg,#007bff,#28a745);
+  color: #fff;
+  padding: 14px;
+  text-align: center;
+  position: relative;
+  top: 0; left: 0; right: 0;
+  z-index: 1000;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+}
+header h1{margin:0;font-size:22px;font-weight:700}
+header h2{margin:4px 0 0;font-size:16px;font-weight:600}
+header p{margin:2px 0 0;color:#f1f1f1;font-size:13px}
+/* give space for nav below fixed header */
+nav{margin-top:95px}
+/* Section colors (overrides) */
+#setup{background:#eaf2ff}
+#collection{background:#e9f9ef}
+#return{background:#fff7e6}
+#colReport{background:#e6f7fb}
+#retReport{background:#e6f9f6}
+#docs{background:#f1f1f1}
+/* Make forms compact and table containers scrollable (ensure max-heights remain) */
+.form-grid label{font-size:12px}
+.table-wrap{max-height:400px; overflow:auto}
+</style>
+<meta charset="utf-8">
+<meta content="width=device-width,initial-scale=1" name="viewport"/>
+<title>Collection &amp; Return Manager</title>
+<style>
+:root{--bg:#f8f9fa;--dark:#222;--primary:#007bff;--success:#28a745;--muted:#6c757d}
+*{box-sizing:border-box}body{font-family:Arial,Helvetica,sans-serif;margin:0;background:var(--bg);color:#222}
+header{background:var(--dark);color:#fff;padding:16px;text-align:center}
+header h1{margin:0;font-size:20px}header p{margin:4px 0 0;color:#ddd;font-size:13px}
+nav{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:12px}
+nav button{padding:8px 12px;border:0;border-radius:6px;cursor:pointer;color:#fff;font-weight:600}
+#setupBtn{background:var(--primary)}#collectionBtn{background:var(--success)}#returnBtn{background:#ffc107;color:#000}
+#colReportBtn{background:#17a2b8}#retReportBtn{background:#20c997}#docsBtn{background:var(--muted)}
+main{max-width:1100px;margin:16px auto;padding:0 12px}
+section{display:none}section.active{display:block}
+.card{background:#fff;padding:12px;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,0.06);margin-bottom:12px}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;align-items:end}
+label{display:flex;flex-direction:column;font-size:13px;color:#333}
+input,select{padding:8px;border-radius:6px;border:1px solid #dcdcdc;font-size:14px}
+button[type=submit]{background:var(--success);color:#fff;border:0;padding:10px;border-radius:6px;cursor:pointer;font-weight:700}
+.table-wrap{background:#fff;border-radius:8px;padding:8px;border:1px solid #e6e6e6;overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:600px}
+th,td{padding:8px;border:1px solid #eee;text-align:left}
+th{background:#f7f7f7;position:sticky;top:0}
+.actions button{margin-right:6px;padding:6px 8px;border-radius:6px;border:0;cursor:pointer}
+.btn-edit{background:var(--primary);color:#fff} .btn-del{background:#dc3545;color:#fff}
+.small{font-size:13px;color:#555}
+.controls{display:flex;gap:8px;align-items:center}
+@media(max-width:640px){.form-grid{grid-template-columns:1fr}table{min-width:0}}
+.notice{background:#fff3cd;color:#856404;padding:8px;border-radius:6px;margin-bottom:8px}
+</style>
+<style>
+/* 3-dot menu */
+.menu-container{position:fixed;top:95px;right:16px;z-index:1100}
+.menu-btn{background:none;border:none;font-size:24px;cursor:pointer;color:#333}
+.menu-dropdown{display:none;position:absolute;right:0;background:#fff;min-width:180px;
+  box-shadow:0 2px 8px rgba(0,0,0,0.2);border-radius:6px;overflow:hidden}
+.menu-dropdown button{display:block;width:100%;padding:10px;border:0;text-align:left;
+  background:#fff;color:#333;font-size:14px;cursor:pointer}
+.menu-dropdown button:hover{background:#f0f0f0}
+.menu-container.show .menu-dropdown{display:block}
+nav{display:none} /* hide old nav bar */
+</style>
+<style>
+header{position:relative;top:auto;left:auto;right:auto;} main{margin-top:0;}
+.menu-container{position:absolute;top:10px;right:20px;}
+.menu-btn{background:none;border:none;font-size:26px;cursor:pointer;color:#fff}
+.menu-btn:hover{color:#90caf9}
+.menu-dropdown{display:none;position:absolute;right:0;margin-top:5px;background:#fff;min-width:180px;
+  box-shadow:0 2px 8px rgba(0,0,0,0.2);border-radius:6px;overflow:hidden;z-index:2000}
+.menu-dropdown button{display:block;width:100%;padding:10px;border:0;text-align:left;
+  background:#fff;color:#333;font-size:14px;cursor:pointer}
+.menu-dropdown button:hover{background:#f0f0f0}
+.menu-container.show .menu-dropdown{display:block}
+nav{display:none} /* hide old nav */
+</style>
+<style>
+#setup { background: #e3f2fd; }       /* হালকা নীল */
+#collection { background: #e8f5e9; }  /* হালকা সবুজ */
+#return { background: #fff3e0; }      /* হালকা কমলা */
+#colReport { background: #ede7f6; }   /* হালকা বেগুনি */
+#retReport { background: #fce4ec; }   /* হালকা গোলাপি */
+#docs { background: #f5f5f5; }        /* হালকা ধূসর */
+</style><style>
+/* Final autosuggest dropdown improved fix */
+
+/* Input field */
+input[list] {
+  color: #000 !important;
+  background: #fff !important;
+  caret-color: #000;
+}
+
+/* Datalist options */
+datalist option {
+  color: #000 !important;
+  background: #fff !important;
+}
+
+/* WebKit browsers */
+input::-webkit-calendar-picker-indicator {
+  filter: invert(0);
+  color: #000 !important;
+}
+
+/* Placeholder tweaks */
+::-webkit-input-placeholder { color: #000 !important; }
+::-moz-placeholder { color: #000 !important; }
+</style><style>
+/* Entry form colors */
+#setup .card form { background:#1565c0; color:#fff; border-radius:8px; padding:12px; }
+#collection .card form { background:#2e7d32; color:#fff; border-radius:8px; padding:12px; }
+#return .card form { background:#ef6c00; color:#fff; border-radius:8px; padding:12px; }
+#colReport .card form { background:#6a1b9a; color:#fff; border-radius:8px; padding:12px; }
+#retReport .card form { background:#ad1457; color:#fff; border-radius:8px; padding:12px; }
+#docs .card form { background:#424242; color:#fff; border-radius:8px; padding:12px; }
+
+/* Labels black */
+#setup .card form label,
+#collection .card form label,
+#return .card form label,
+#colReport .card form label,
+#retReport .card form label,
+#docs .card form label { color:#000; font-weight:600; }
+
+/* Inputs white with black text */
+#setup .card form input,
+#collection .card form input,
+#return .card form input,
+#colReport .card form input,
+#retReport .card form input,
+#docs .card form input,
+#setup .card form select,
+#collection .card form select,
+#return .card form select,
+#colReport .card form select,
+#retReport .card form select,
+#docs .card form select {
+  background:#fff;
+  color:#000;
+  border-radius:4px;
+  padding:6px;
+}
+</style></meta></head>
+<style>
+#loginScreen {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: #f4f6f8;
+  z-index: 9999;
+}
+</style>
+<body>
+<div id="loginScreen" style="display:flex;justify-content:center;align-items:center;height:100vh;background:#f4f6f8;">
+<form id="loginForm" style="background:white;padding:24px;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,0.2);width:280px;text-align:center;">
+<h2 style="margin-bottom:16px;">Login</h2>
+<label style="display:block;margin-bottom:8px;text-align:left;">Company Name
+      <input id="loginCompany" required="" style="width:100%;padding:8px;margin-top:4px;border:1px solid #ccc;border-radius:6px;"/>
+</label>
+<label style="display:block;margin-bottom:8px;text-align:left;">User Name
+      <input id="loginUser" required="" style="width:100%;padding:8px;margin-top:4px;border:1px solid #ccc;border-radius:6px;"/>
+</label>
+<label style="display:block;margin-bottom:16px;text-align:left;">Base Town
+      <input id="loginTown" required="" style="width:100%;padding:8px;margin-top:4px;border:1px solid #ccc;border-radius:6px;"/>
+</label>
+<button style="width:100%;padding:10px;background:#007bff;color:white;border:none;border-radius:6px;cursor:pointer;font-weight:600;" type="submit">Login</button>
+</form>
+</div>
+<header>
+<h1>The Acme Laboratories LTD</h1>
+<h2>MD AKBOR HUSSEN</h2>
+<p>Base Town: Madhabpur South</p>
+<div class="menu-container" id="menuContainer">
+<button class="menu-btn" onclick="document.getElementById('menuContainer').classList.toggle('show')">☰</button>
+<div class="menu-dropdown">
+<button onclick="navigateTo('setup')">Setup</button>
+<button onclick="navigateTo('collection')">Collection</button>
+<button onclick="navigateTo('return')">Return</button>
+<button onclick="navigateTo('colReport')">Collection Report</button>
+<button onclick="navigateTo('retReport')">Return Report</button>
+<button onclick="navigateTo('docs')">Documents</button>
+</div>
+</div>
+<button id="logoutBtn" style="position:absolute;top:12px;left:16px;padding:6px 10px;border:0;border-radius:6px;background:#dc3545;color:#fff;cursor:pointer;">Logout</button></header>
+<div class="menu-container" id="menuContainer">
+<button class="menu-btn" onclick="document.getElementById('menuContainer').classList.toggle('show')">☰</button>
+<div class="menu-dropdown">
+<button onclick="navigateTo('setup')">Setup</button>
+<button onclick="navigateTo('collection')">Collection</button>
+<button onclick="navigateTo('return')">Return</button>
+<button onclick="navigateTo('colReport')">Collection Report</button>
+<button onclick="navigateTo('retReport')">Return Report</button>
+<button onclick="navigateTo('docs')">Documents</button>
+</div>
+</div>
+<nav>
+<button id="setupBtn">Setup</button>
+<button id="collectionBtn">Collection</button>
+<button id="returnBtn">Return</button>
+<button id="colReportBtn">Collection Report</button>
+<button id="retReportBtn">Return Report</button>
+<button id="docsBtn">Documents</button>
+</nav>
+<main>
+<!-- SETUP -->
+<section class="active" id="setup">
+<div class="card">
+<h2>Employee / Shop / Bazar Setup</h2>
+<form autocomplete="off" class="form-grid" id="setupForm">
+<label>Employee ID
+          <input id="empId" required=""/>
+</label>
+<label>Employee Name
+          <input id="empName" required=""/>
+</label>
+<label>Shop Name
+          <input id="shopName" required=""/>
+</label>
+<label>Bazar Name
+          <input id="bazarName" required=""/>
+</label>
+<button type="submit">Add</button>
+</form>
+</div>
+<div class="table-wrap card">
+<h3>Employees / Shops / Bazars</h3>
+<div class="table-actions"><input oninput="filterTable('setupTableWrap',this.value)" placeholder="ফিল্টার করুন..." type="text"/></div><div id="setupTableWrap"></div>
+</div>
+</section>
+<!-- COLLECTION -->
+<section id="collection">
+<div class="card">
+<h2>Collection Entry</h2>
+<form autocomplete="off" class="form-grid" id="colForm">
+  <!-- 🔹 Collector Type উপরে -->
+  <label>Collector Type
+    <select id="colType" required>
+      <option value="My Self">My Self</option>
+      <option value="Employees">Employees</option>
+    </select>
+  </label>
+
+  <!-- 🔹 Employee & Shop Details -->
+  <label>Employee ID
+    <select id="colEmpId" required>
+      <option value="">-- নির্বাচন করুন --</option>
+    </select>
+  </label>
+  <label>Employee Name
+    <input id="colEmpName" readonly />
+  </label>
+  <label>Shop Name
+    <input id="colShop" />
+    <div class="suggest" id="colShopSuggest"></div>
+  </label>
+  <label>Bazar Name
+    <input id="colBazar" />
+    <div class="suggest" id="colBazarSuggest"></div>
+  </label>
+  <label>Amount <input id="colAmount" min="0" required step="0.01" type="number" /></label>
+
+  <!-- 🔹 নিচের লাইন: Date বামে, Add Collection ডানে -->
+  <div style="display: flex; justify-content: space-between; align-items: end; gap: 8px; grid-column: span 2;">
+    <label style="flex:1;">Date
+      <input id="colDate" required type="date" />
+    </label>
+    <button type="submit" style="flex:1; height:40px;">Add Collection</button>
+  </div>
+</form>
+</div>
+<div class="table-wrap card">
+<h3>Collections</h3>
+<div class="table-actions"><input oninput="filterTable('colTableWrap',this.value)" placeholder="ফিল্টার করুন..." type="text"/></div><div id="colTableWrap"></div>
+</div>
+</section>
+<!-- RETURN -->
+<section id="return">
+<div class="card">
+<h2>Return Entry</h2>
+<form autocomplete="off" class="form-grid" id="retForm">
+<label>Date <input id="retDate" required="" type="date"/></label>
+<label>Employee ID
+          <select id="retEmpId" required="">
+<option value="">-- নির্বাচন করুন --</option>
+</select>
+</label>
+<label>Employee Name
+          <input id="retEmpName" readonly=""/>
+</label>
+<label>Shop Name
+          <input id="retShop"/>
+<div class="suggest" id="retShopSuggest"></div>
+</label>
+<label>Bazar Name
+          <input id="retBazar"/>
+<div class="suggest" id="retBazarSuggest"></div>
+</label>
+<label>Amount <input id="retAmount" min="0" required="" step="0.01" type="number"/></label>
+<button type="submit">Add Return</button>
+</form>
+</div>
+<div class="table-wrap card">
+<h3>Returns</h3>
+<div class="table-actions"><input oninput="filterTable('retTableWrap',this.value)" placeholder="ফিল্টার করুন..." type="text"/></div><div id="retTableWrap"></div>
+</div>
+</section>
+<!-- COLLECTION REPORT -->
+<section id="colReport">
+<div class="card">
+<h2>Collection Report <button onclick="printSection('colReportWrap')">🖨 Print</button></h2>
+<form class="form-grid" id="colReportForm">
+<label>From <input id="colRepFrom" type="date"/></label>
+<label>To <input id="colRepTo" type="date"/></label>
+<label>Employee
+          <select id="colRepEmp">
+<option value="">-- All --</option>
+</select>
+</label>
+<label>Shop <input id="colRepShop"/></label>
+<label>Bazar <input id="colRepBazar"/></label>
+<button type="submit">Generate</button>
+</form>
+</div>
+<div class="table-wrap card print-area">
+<h3>Report</h3>
+<div class="table-actions"><input oninput="filterTable('colReportWrap',this.value)" placeholder="ফিল্টার করুন..." type="text"/></div><div id="colReportWrap"></div>
+</div>
+</section>
+<!-- RETURN REPORT -->
+<section id="retReport">
+<div class="card">
+<h2>Return Report <button onclick="printSection('retReportWrap')">🖨 Print</button></h2>
+<form class="form-grid" id="retReportForm">
+<label>From <input id="retRepFrom" type="date"/></label>
+<label>To <input id="retRepTo" type="date"/></label>
+<label>Employee
+          <select id="retRepEmp"><option value="">-- All --</option></select>
+</label>
+<label>Shop <input id="retRepShop"/></label>
+<label>Bazar <input id="retRepBazar"/></label>
+<button type="submit">Generate</button>
+</form>
+</div>
+<div class="table-wrap card print-area">
+<h3>Report</h3>
+<div class="table-actions"><input oninput="filterTable('retReportWrap',this.value)" placeholder="ফিল্টার করুন..." type="text"/></div><div id="retReportWrap"></div>
+</div>
+</section>
+<!-- DOCUMENTS -->
+<section id="docs">
+<div class="card">
+<h2>Documents</h2>
+<form class="form-grid" id="docForm">
+<label>Date <input id="docDate" required="" type="date"/></label>
+<label>Title <input id="docTitle" required=""/></label>
+<label>Details <input id="docDetail" required=""/></label>
+<button type="submit">Save</button>
+</form>
+</div>
+<div class="table-wrap card">
+<h3>Documents</h3>
+<div class="table-actions"><input oninput="filterTable('docTableWrap',this.value)" placeholder="ফিল্টার করুন..." type="text"/></div><div id="docTableWrap"></div>
+</div>
+</section>
+</main>
+<script>
+/* Utility */
+const $ = id => document.getElementById(id);
+const today = ()=> new Date().toISOString().slice(0,10);
+function escapeHtml(s){ if(s==null) return ""; return String(s).replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+
+/* Data storage */
+let employees = JSON.parse(localStorage.getItem('employees')||'[]'); // objects: {id,name,shop,bazar}
+let collections = JSON.parse(localStorage.getItem('collections')||'[]'); // {date,id,name,shop,bazar,amount}
+let returnsArr = JSON.parse(localStorage.getItem('returns')||'[]');
+let documents = JSON.parse(localStorage.getItem('documents')||'[]');
+
+function saveAll(){ localStorage.setItem('employees',JSON.stringify(employees)); localStorage.setItem('collections',JSON.stringify(collections)); localStorage.setItem('returns',JSON.stringify(returnsArr)); localStorage.setItem('documents',JSON.stringify(documents)); }
+
+/* Navigation */
+const sections = ['setup','collection','return','colReport','retReport','docs'];
+sections.forEach(s=>{ $(s+'Btn')?.addEventListener('click', ()=> showSection(s)); });
+function showSection(id){
+  sections.forEach(s=> document.getElementById(s).classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+/* Initialize dates */
+$('colDate').value = $('retDate').value = $('docDate').value = today();
+
+/* Setup: add employee/shop/bazar */
+$('setupForm').addEventListener('submit', e=>{
+  e.preventDefault();
+  const id = $('empId').value.trim();
+  const name = $('empName').value.trim();
+  const shop = $('shopName').value.trim();
+  const bazar = $('bazarName').value.trim();
+  if(!id || !name || !shop || !bazar){ alert('সব ফিল্ড পূরন করুন'); return; }
+  // check duplicate: same id + same shop + same bazar
+  const exists = employees.some(en => en.id===id && en.shop.toLowerCase()===shop.toLowerCase() && en.bazar.toLowerCase()===bazar.toLowerCase());
+  if(exists){ alert('এই পার্টির নাম রেকর্ড করা আছে'); return; }
+  employees.push({id,name,shop,bazar});
+  saveAll(); renderSetupTable(); renderEmpSelectors();
+  e.target.reset();
+});
+
+/* Render setup table */
+function renderSetupTable(){
+  if(employees.length===0){ $('setupTableWrap').innerHTML = '<p class="small">কোনো রেকর্ড নেই।</p>'; return;}
+  let html = '<table><thead><tr><th>Employee ID</th><th>Name</th><th>Shop</th><th>Bazar</th><th>Action</th></tr></thead><tbody>';
+  employees.forEach((en,idx)=>{
+    html += `<tr>
+      <td>${escapeHtml(en.id)}</td>
+      <td>${escapeHtml(en.name)}</td>
+      <td>${escapeHtml(en.shop)}</td>
+      <td>${escapeHtml(en.bazar)}</td>
+      <td class="actions">
+        <button class="btn-edit" onclick="editEmployee(${idx})">Edit</button>
+        <button class="btn-del" onclick="deleteEmployee(${idx})">Delete</button>
+      </td>
+    </tr>`;
+  });
+  html += '</tbody></table>';
+  $('setupTableWrap').innerHTML = html;
+}
+
+/* Edit & delete employee entries */
+function editEmployee(i){
+  const e = employees[i];
+  $('empId').value = e.id;
+  $('empName').value = e.name;
+  $('shopName').value = e.shop;
+  $('bazarName').value = e.bazar;
+  employees.splice(i,1);
+  saveAll(); renderSetupTable(); renderEmpSelectors();
+}
+function deleteEmployee(i){
+  if(!confirm('মুছে ফেলতে চান?')) return;
+  employees.splice(i,1);
+  saveAll(); renderSetupTable(); renderEmpSelectors(); renderCollectionsTable(); renderReturnsTable();
+}
+
+/* Employee selectors (unique IDs) */
+function uniqueEmployeeIds(){
+  return [...new Set(employees.map(e=>e.id))];
+}
+function renderEmpSelectors(){
+  const ids = uniqueEmployeeIds();
+  const opts = ['<option value="">-- নির্বাচন করুন --</option>'].concat(ids.map(id=>`<option value="${escapeHtml(id)}">${escapeHtml(id)}</option>`)).join('');
+  $('colEmpId').innerHTML = opts;
+  $('retEmpId').innerHTML = opts;
+  $('colRepEmp').innerHTML = '<option value="">-- All --</option>' + ids.map(id=>`<option value="${escapeHtml(id)}">${escapeHtml(id)}</option>`).join('');
+  $('retRepEmp').innerHTML = $('colRepEmp').innerHTML;
+}
+
+/* When emp id changes, fill name and update shop/bazar datalists */
+$('colEmpId').addEventListener('change', ()=>{
+  const id = $('colEmpId').value;
+  const en = employees.find(x=>x.id===id);
+  $('colEmpName').value = en ? en.name : '';
+  populateShopBazarDatalists(id,'colShopList','colBazarList');
+});
+$('retEmpId').addEventListener('change', ()=>{
+  const id = $('retEmpId').value;
+  const en = employees.find(x=>x.id===id);
+  $('retEmpName').value = en ? en.name : '';
+  populateShopBazarDatalists(id,'retShopList','retBazarList');
+});
+
+/* Populate datalists for a selected employee id (show only shops/bazars related to that employee) */
+function populateShopBazarDatalists(empId, shopListId, bazarListId){
+  let shops = [], bazars = [];
+  if(empId){
+    employees.filter(e=>e.id===empId).forEach(e=>{ if(e.shop) shops.push(e.shop); if(e.bazar) bazars.push(e.bazar); });
+  } else {
+    employees.forEach(e=>{ if(e.shop) shops.push(e.shop); if(e.bazar) bazars.push(e.bazar); });
+  }
+  shops = [...new Set(shops)];
+  bazars = [...new Set(bazars)];
+  $(shopListId).innerHTML = shops.map(s=>`<option value="${escapeHtml(s)}">`).join('');
+  $(bazarListId).innerHTML = bazars.map(b=>`<option value="${escapeHtml(b)}">`).join('');
+}
+
+/* Collections: add */
+$('colForm').addEventListener('submit', e=>{
+  e.preventDefault();
+  const date = $('colDate').value || today();
+  const id = $('colEmpId').value;
+  if(!id){ alert('Employee ID নির্বাচন করুন'); return; }
+  const name = $('colEmpName').value || (employees.find(x=>x.id===id)?.name || '');
+  const shop = $('colShop').value.trim();
+  const bazar = $('colBazar').value.trim();
+  const amount = Number($('colAmount').value) || 0;
+  if(amount <= 0){ alert('Amount সঠিক দিন'); return; }
+  // check expiry before adding
+  if ((now - new Date(date).getTime()) >= EXPIRY_MS) {
+    alert("⚠️ ৯০ দিনের আগের ডাটা যোগ করা যাবে না");
+    return;
+  }
+  collections.push({date,id,name,shop,bazar,amount,collectorType: document.getElementById('colType').value});
+  saveAll(); renderCollectionsTable();
+  e.target.reset(); $('colDate').value = today();
+});
+
+/* Render collections table */
+function renderCollectionsTable(){
+  if(collections.length===0){ $('colTableWrap').innerHTML = '<p class="small">কোনো কালেকশন নেই</p>'; return; }
+  let html = '<table><thead><tr><th>Date</th><th>Employee</th><th>Shop</th><th>Bazar</th><th>Amount</th><th>Collector Type</th><th>Action</th></tr></thead><tbody>';
+  collections.forEach((c,idx)=> {
+    html += `<tr>
+      <td>${escapeHtml(c.date)}</td>
+      <td>${escapeHtml(c.id)} — ${escapeHtml(c.name)}</td>
+      <td>${escapeHtml(c.shop)}</td>
+      <td>${escapeHtml(c.bazar)}</td>
+      <td class="small">${Number(c.amount).toLocaleString()}</td><td>${escapeHtml(c.collectorType || '')}</td>
+      <td class="actions"><button class="btn-edit" onclick="editCollection(${idx})">Edit</button><button class="btn-del" onclick="deleteCollection(${idx})">Delete</button></td>
+    </tr>`;
+  });
+  html += '</tbody></table>';
+  $('colTableWrap').innerHTML = html;
+}
+function editCollection(i){
+  const c = collections[i];
+  $('colDate').value = c.date;
+  $('colEmpId').value = c.id;
+  $('colEmpId').dispatchEvent(new Event('change'));
+  $('colEmpName').value = c.name;
+  $('colShop').value = c.shop;
+  $('colBazar').value = c.bazar;
+  $('colAmount').value = c.amount;
+  collections.splice(i,1);
+  saveAll(); renderCollectionsTable();
+}
+function deleteCollection(i){ if(confirm('Delete collection?')){ collections.splice(i,1); saveAll(); renderCollectionsTable(); } }
+
+/* Returns: add & render (same behavior as collections) */
+$('retForm').addEventListener('submit', e=>{
+  e.preventDefault();
+  const date = $('retDate').value || today();
+  const id = $('retEmpId').value;
+  if(!id){ alert('Employee ID নির্বাচন করুন'); return; }
+  const name = $('retEmpName').value || (employees.find(x=>x.id===id)?.name || '');
+  const shop = $('retShop').value.trim();
+  const bazar = $('retBazar').value.trim();
+  const amount = Number($('retAmount').value) || 0;
+  if(amount <= 0){ alert('Amount সঠিক দিন'); return; }
+  returnsArr.push({date,id,name,shop,bazar,amount});
+  saveAll(); renderReturnsTable();
+  e.target.reset(); $('retDate').value = today();
+});
+function renderReturnsTable(){
+  if(returnsArr.length===0){ $('retTableWrap').innerHTML = '<p class="small">কোনো রিটার্ন নেই</p>'; return; }
+  let html = '<table><thead><tr><th>Date</th><th>Employee</th><th>Shop</th><th>Bazar</th><th>Amount</th><th>Action</th></tr></thead><tbody>';
+  returnsArr.forEach((r,idx)=> {
+    html += `<tr>
+      <td>${escapeHtml(r.date)}</td>
+      <td>${escapeHtml(r.id)} — ${escapeHtml(r.name)}</td>
+      <td>${escapeHtml(r.shop)}</td>
+      <td>${escapeHtml(r.bazar)}</td>
+      <td class="small">${Number(r.amount).toLocaleString()}</td>
+      <td class="actions"><button class="btn-edit" onclick="editReturn(${idx})">Edit</button><button class="btn-del" onclick="deleteReturn(${idx})">Delete</button></td>
+    </tr>`;
+  });
+  html += '</tbody></table>';
+  $('retTableWrap').innerHTML = html;
+}
+function editReturn(i){
+  const r = returnsArr[i];
+  $('retDate').value = r.date;
+  $('retEmpId').value = r.id;
+  $('retEmpId').dispatchEvent(new Event('change'));
+  $('retEmpName').value = r.name;
+  $('retShop').value = r.shop;
+  $('retBazar').value = r.bazar;
+  $('retAmount').value = r.amount;
+  returnsArr.splice(i,1);
+  saveAll(); renderReturnsTable();
+}
+function deleteReturn(i){ if(confirm('Delete return?')){ returnsArr.splice(i,1); saveAll(); renderReturnsTable(); } }
+
+/* Reports */
+
+/* Collection report */
+$('colReportForm').addEventListener('submit', e=>{
+  e.preventDefault();
+  const from = $('colRepFrom').value;
+  const to = $('colRepTo').value;
+  const emp = $('colRepEmp').value;
+  const shop = $('colRepShop').value.trim().toLowerCase();
+  const bazar = $('colRepBazar').value.trim().toLowerCase();
+
+  // filter collections
+  const filtered = collections.filter(c=>{
+    if(emp && c.id !== emp) return false;
+    if(shop && (c.shop||'').toLowerCase().indexOf(shop) === -1) return false;
+    if(bazar && (c.bazar||'').toLowerCase().indexOf(bazar) === -1) return false;
+    if(from && c.date < from) return false;
+    if(to && c.date > to) return false;
+    return true;
+  });
+
+  if(filtered.length===0){ $('colReportWrap').innerHTML = '<p class="small">কোনো রেকর্ড মেলা নি।</p>'; return; }
+
+  // group by employee id
+  const groups = {};
+  filtered.forEach(r=>{
+    if(!groups[r.id]) groups[r.id] = {id:r.id,name:r.name,rows:[],subtotal:0};
+    groups[r.id].rows.push(r);
+    groups[r.id].subtotal += Number(r.amount)||0;
+  });
+
+  let html = '<table><thead><tr><th>Date</th><th>Employee</th><th>Shop</th><th>Bazar</th><th>Amount</th><th>Collector Type</th></tr></thead><tbody>';
+  let grand = 0;
+  for(const gid of Object.keys(groups)){
+    const g = groups[gid];
+    html += `<tr><th colspan="5">Employee: ${escapeHtml(g.id)} — ${escapeHtml(g.name)}</th></tr>`;
+    g.rows.forEach(row=>{
+      html += `<tr>
+        <td>${escapeHtml(row.date)}</td>
+        <td>${escapeHtml(row.id)} — ${escapeHtml(row.name)}</td>
+        <td>${escapeHtml(row.shop)}</td>
+        <td>${escapeHtml(row.bazar)}</td>
+        <td class="small">${Number(row.amount).toLocaleString()}</td><td>${escapeHtml(row.collectorType || '')}</td>
+      </tr>`;
+    });
+    html += `<tr><th colspan="4">Subtotal</th><th class="small">${g.subtotal.toLocaleString()}</th></tr>`;
+    grand += g.subtotal;
+  }
+  html += `<tr><th colspan="4">Grand Total</th><th class="small">${grand.toLocaleString()}</th></tr>`;
+  html += '</tbody></table>';
+  $('colReportWrap').innerHTML = html;
+});
+
+/* Return report */
+$('retReportForm').addEventListener('submit', e=>{
+  e.preventDefault();
+  const from = $('retRepFrom').value;
+  const to = $('retRepTo').value;
+  const emp = $('retRepEmp').value;
+  const shop = $('retRepShop').value.trim().toLowerCase();
+  const bazar = $('retRepBazar').value.trim().toLowerCase();
+
+  const filtered = returnsArr.filter(c=>{
+    if(emp && c.id !== emp) return false;
+    if(shop && (c.shop||'').toLowerCase().indexOf(shop) === -1) return false;
+    if(bazar && (c.bazar||'').toLowerCase().indexOf(bazar) === -1) return false;
+    if(from && c.date < from) return false;
+    if(to && c.date > to) return false;
+    return true;
+  });
+
+  if(filtered.length===0){ $('retReportWrap').innerHTML = '<p class="small">কোনো রেকর্ড মেলা নি।</p>'; return; }
+
+  const groups = {};
+  filtered.forEach(r=>{
+    if(!groups[r.id]) groups[r.id] = {id:r.id,name:r.name,rows:[],subtotal:0};
+    groups[r.id].rows.push(r);
+    groups[r.id].subtotal += Number(r.amount)||0;
+  });
+
+  let html = '<table><thead><tr><th>Date</th><th>Employee</th><th>Shop</th><th>Bazar</th><th>Amount</th><th>Collector Type</th></tr></thead><tbody>';
+  let grand = 0;
+  for(const gid of Object.keys(groups)){
+    const g = groups[gid];
+    html += `<tr><th colspan="5">Employee: ${escapeHtml(g.id)} — ${escapeHtml(g.name)}</th></tr>`;
+    g.rows.forEach(row=>{
+      html += `<tr>
+        <td>${escapeHtml(row.date)}</td>
+        <td>${escapeHtml(row.id)} — ${escapeHtml(row.name)}</td>
+        <td>${escapeHtml(row.shop)}</td>
+        <td>${escapeHtml(row.bazar)}</td>
+        <td class="small">${Number(row.amount).toLocaleString()}</td><td>${escapeHtml(row.collectorType || '')}</td>
+      </tr>`;
+    });
+    html += `<tr><th colspan="4">Subtotal</th><th class="small">${g.subtotal.toLocaleString()}</th></tr>`;
+    grand += g.subtotal;
+  }
+  html += `<tr><th colspan="4">Grand Total</th><th class="small">${grand.toLocaleString()}</th></tr>`;
+  html += '</tbody></table>';
+  $('retReportWrap').innerHTML = html;
+});
+
+/* Documents */
+$('docForm').addEventListener('submit', e=>{
+  e.preventDefault();
+  const date = $('docDate').value || today();
+  const title = $('docTitle').value.trim();
+  const detail = $('docDetail').value.trim();
+  if(!title || !detail){ alert('সব ফিল্ড পূরণ করুন'); return; }
+  documents.push({date,title,detail});
+  saveAll(); renderDocs();
+  e.target.reset(); $('docDate').value = today();
+});
+function renderDocs(){
+  if(documents.length===0){ $('docTableWrap').innerHTML = '<p class="small">কোনো ডকুমেন্ট নাই</p>'; return; }
+  let html = '<table><thead><tr><th>Date</th><th>Title</th><th>Details</th></tr></thead><tbody>';
+  documents.forEach(d=>{
+    html += `<tr><td>${escapeHtml(d.date)}</td><td>${escapeHtml(d.title)}</td><td>${escapeHtml(d.detail)}</td></tr>`;
+  });
+  html += '</tbody></table>';
+  $('docTableWrap').innerHTML = html;
+}
+
+/* Initial rendering */
+
+// মেয়াদ (দিন)
+const EXPIRY_DAYS = 90;
+const EXPIRY_MS = EXPIRY_DAYS * 24 * 60 * 60 * 1000;
+const now = Date.now();
+
+function purgeOldData() {
+  collections = collections.filter(c => (now - new Date(c.date).getTime()) < EXPIRY_MS);
+  returnsArr = returnsArr.filter(r => (now - new Date(r.date).getTime()) < EXPIRY_MS);
+  saveAll();
+}
+
+// শুরুর সময়েই ক্লিনআপ চালানো হবে
+purgeOldData();
+
+function init(){
+  renderSetupTable();
+  renderEmpSelectors();
+  renderCollectionsTable();
+  renderReturnsTable();
+  renderDocs();
+  populateShopBazarDatalists('','colShopList','colBazarList');
+  populateShopBazarDatalists('','retShopList','retBazarList');
+}
+init();
+
+/* Expose functions used by inline onclick handlers */
+window.editEmployee = editEmployee;
+window.deleteEmployee = deleteEmployee;
+window.editCollection = editCollection;
+window.deleteCollection = deleteCollection;
+window.editReturn = editReturn;
+window.deleteReturn = deleteReturn;
+</script>
+<script>
+function attachSuggest(inputId, containerId, getListFn, onSelectFn){
+  const input=document.getElementById(inputId);
+  const container=document.getElementById(containerId);
+  input.addEventListener('input',()=>{
+    const val=input.value.toLowerCase();
+    const list=getListFn().filter(x=>x.toLowerCase().startsWith(val));
+    showSuggest(container,input,list,onSelectFn);
+  });
+  input.addEventListener('blur',()=>{setTimeout(()=>container.innerHTML='',200)});
+}
+function showSuggest(container,input,list,onSelectFn){
+  if(list.length===0){container.innerHTML='';return;}
+  let html='<div class="suggest-list">';
+  list.forEach(item=>{html+=`<div class="suggest-item">${item}</div>`});
+  html+='</div>';
+  container.innerHTML=html;
+  container.querySelectorAll('.suggest-item').forEach(el=>{
+    el.addEventListener('mousedown',()=>{
+      input.value=el.textContent;
+      onSelectFn(el.textContent);
+      container.innerHTML='';
+    });
+  });
+}
+
+// Collection shop -> bazar
+attachSuggest('colShop','colShopSuggest',
+  ()=>{const id=$('colEmpId').value;return [...new Set(employees.filter(e=>e.id===id).map(e=>e.shop))];},
+  (shopVal)=>{
+    const id=$('colEmpId').value;
+    const bazars=[...new Set(employees.filter(e=>e.id===id&&e.shop===shopVal).map(e=>e.bazar))];
+    showSuggest(document.getElementById('colBazarSuggest'),document.getElementById('colBazar'),bazars,(bz)=>{document.getElementById('colBazar').value=bz;});
+  }
+);
+attachSuggest('colBazar','colBazarSuggest',
+  ()=>{const id=$('colEmpId').value;const shop=document.getElementById('colShop').value;return [...new Set(employees.filter(e=>e.id===id&&e.shop===shop).map(e=>e.bazar))];},
+  (bz)=>{document.getElementById('colBazar').value=bz;}
+);
+
+// Return shop -> bazar
+attachSuggest('retShop','retShopSuggest',
+  ()=>{const id=$('retEmpId').value;return [...new Set(employees.filter(e=>e.id===id).map(e=>e.shop))];},
+  (shopVal)=>{
+    const id=$('retEmpId').value;
+    const bazars=[...new Set(employees.filter(e=>e.id===id&&e.shop===shopVal).map(e=>e.bazar))];
+    showSuggest(document.getElementById('retBazarSuggest'),document.getElementById('retBazar'),bazars,(bz)=>{document.getElementById('retBazar').value=bz;});
+  }
+);
+attachSuggest('retBazar','retBazarSuggest',
+  ()=>{const id=$('retEmpId').value;const shop=document.getElementById('retShop').value;return [...new Set(employees.filter(e=>e.id===id&&e.shop===shop).map(e=>e.bazar))];},
+  (bz)=>{document.getElementById('retBazar').value=bz;}
+);
+</script>
+<script>
+function navigateTo(sectionId) {
+  showSection(sectionId);
+  document.getElementById('menuContainer').classList.remove('show');
+}
+</script><script>
+function navigateTo(sectionId) {
+  showSection(sectionId);
+  document.getElementById('menuContainer').classList.remove('show');
+}
+</script>
+<script>
+function printSection(id){
+  const content = document.getElementById(id).innerHTML;
+  const header = document.querySelector("header").innerHTML; // হেডারও নেবে
+  const w = window.open('', '', 'height=600,width=800');
+  w.document.write('<html><head><title>Print</title></head><body>');
+  w.document.write('<div style="text-align:center;">' + header + '</div><hr>');
+  w.document.write(content);
+  w.document.write('</body></html>');
+  w.document.close();
+  w.print();
+}
+</script>
+<script>
+document.addEventListener('DOMContentLoaded', ()=>{
+  const loginScreen = document.getElementById('loginScreen');
+  const mainContent = document.querySelector('main');
+  const header = document.querySelector('header');
+  const logoutBtn = document.getElementById('logoutBtn');
+
+  function showLogin(){
+    loginScreen.style.display='flex';
+    mainContent.style.display='none';
+    header.style.display='none';
+  }
+
+  function showApp(){
+    loginScreen.style.display='none';
+    mainContent.style.display='block';
+    header.style.display='block';
+  }
+
+  // Load saved data
+  const saved = JSON.parse(localStorage.getItem('loginData')||'{}');
+  if(saved.company && saved.user && saved.town){
+    document.querySelector('header h1').textContent = saved.company;
+    document.querySelector('header h2').textContent = saved.user;
+    document.querySelector('header p').textContent = 'Base Town: ' + saved.town;
+    showApp();
+  } else {
+    showLogin();
+  }
+
+  document.getElementById('loginForm').addEventListener('submit', e=>{
+    e.preventDefault();
+    const data = {
+      company: document.getElementById('loginCompany').value.trim(),
+      user: document.getElementById('loginUser').value.trim(),
+      town: document.getElementById('loginTown').value.trim()
+    };
+    if(!data.company || !data.user || !data.town){
+      alert('Please fill all fields');
+      return;
+    }
+    localStorage.setItem('loginData', JSON.stringify(data));
+    document.querySelector('header h1').textContent = data.company;
+    document.querySelector('header h2').textContent = data.user;
+    document.querySelector('header p').textContent = 'Base Town: ' + data.town;
+    showApp();
+  });
+
+  logoutBtn.addEventListener('click', ()=>{
+    if(confirm('Logout and clear saved data?')){
+      localStorage.removeItem('loginData');
+      showLogin();
+      header.style.display='none';
+    }
+  });
+});
+</script>
+</body>
+</html>
